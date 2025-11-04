@@ -117,17 +117,74 @@ class ProductImportService
     }
 
     /**
-     * Create entity from CSV item data
+     * Create entity from CSV item data with validation
+     * Validates data format and database constraints before entity creation
      */
     private function mapToEntity(array $item): \App\Entity\TblProductData
     {
+        // Validate required fields
+        $productCode = trim($item['Product Code'] ?? '');
+        $productName = trim($item['Product Name'] ?? '');
+        $productDesc = trim($item['Product Description'] ?? '');
+        
+        // Validate Product Code (required, max 10 chars per database schema)
+        if (empty($productCode)) {
+            throw new \InvalidArgumentException('Product Code is required and cannot be empty');
+        }
+        if (strlen($productCode) > 10) {
+            throw new \InvalidArgumentException("Product Code '{$productCode}' exceeds maximum length of 10 characters");
+        }
+        
+        // Validate Product Name (required, max 50 chars per database schema)
+        if (empty($productName)) {
+            throw new \InvalidArgumentException("Product Name is required for Product Code '{$productCode}'");
+        }
+        if (strlen($productName) > 50) {
+            throw new \InvalidArgumentException("Product Name for '{$productCode}' exceeds maximum length of 50 characters");
+        }
+        
+        // Validate Product Description (required, max 255 chars per database schema)
+        if (empty($productDesc)) {
+            throw new \InvalidArgumentException("Product Description is required for Product Code '{$productCode}'");
+        }
+        if (strlen($productDesc) > 255) {
+            throw new \InvalidArgumentException("Product Description for '{$productCode}' exceeds maximum length of 255 characters");
+        }
+        
+        // Validate and parse Stock (must be numeric, non-negative)
+        $stockValue = trim($item['Stock'] ?? '');
+        $stock = 0;
+        if (!empty($stockValue)) {
+            if (!is_numeric($stockValue)) {
+                throw new \InvalidArgumentException("Stock value '{$stockValue}' for Product Code '{$productCode}' is not numeric");
+            }
+            $stock = (int)$stockValue;
+            if ($stock < 0) {
+                throw new \InvalidArgumentException("Stock value '{$stock}' for Product Code '{$productCode}' cannot be negative");
+            }
+        }
+        
+        // Validate and parse Cost (must be numeric, non-negative)
+        $costField = trim($item['Cost in GBP'] ?? '');
+        $cost = 0.0;
+        if (!empty($costField)) {
+            $cleanCost = str_replace(['$', '£', ',', ' '], '', $costField);
+            if (!is_numeric($cleanCost)) {
+                throw new \InvalidArgumentException("Cost '{$costField}' for Product Code '{$productCode}' is not numeric");
+            }
+            $cost = (float)$cleanCost;
+            if ($cost < 0) {
+                throw new \InvalidArgumentException("Cost '{$cost}' for Product Code '{$productCode}' cannot be negative");
+            }
+        }
+        
         $entity = new \App\Entity\TblProductData();
         $entity
-            ->setName($item['Product Name'] ?? null)
-            ->setDesc($item['Product Description'] ?? null)
-            ->setCode($item['Product Code'] ?? null)
-            ->setStock(is_numeric($item['Stock'] ?? null) ? (int)$item['Stock'] : 0)
-            ->setCost(is_numeric(str_replace(['$', '£'], '', $item['Cost in GBP'] ?? '')) ? (float)str_replace(['$', '£'], '', $item['Cost in GBP']) : 0.0);
+            ->setName($productName)
+            ->setDesc($productDesc)
+            ->setCode($productCode)
+            ->setStock($stock)
+            ->setCost($cost);
         
         if (!empty($item['discontinued_date'])) {
             $entity->setDiscontinued($item['discontinued_date']);
