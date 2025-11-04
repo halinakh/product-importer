@@ -1,0 +1,19 @@
+# Copy this file to docker-compose.override.yml and customize as needed
+services:
+  php:
+    environment:
+      - DATABASE_URL=mysql://app:app@database:3306/importTest?serverVersion=8.0
+      - APP_ENV=dev
+    ports:
+      - "8000:9000"
+
+  database:
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=importTest
+      - MYSQL_USER=app
+      - MYSQL_PASSWORD=app
+
+

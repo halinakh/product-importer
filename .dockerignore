@@ -1,0 +1,16 @@
+var/
+vendor/
+.env
+.env.local
+.env.*.local
+.git
+.gitignore
+compose.override.yaml
+docker-compose.override.yml
+.DS_Store
+*.log
+node_modules/
+public/bundles/
+public/build/
+
+
